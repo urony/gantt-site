@@ -38,11 +38,11 @@ export function submissionYear(cycle, today = D.today()) {
   return m >= 9 ? y + 1 : y;
 }
 
-// ברירות מחדל (גמישות וניתנות לעריכה): אישור מהפיקוח (kind: form4) באוקטובר, בעל פה בפברואר עד מרץ.
+// ברירות מחדל (גמישות וניתנות לעריכה): אישור מהפיקוח (kind: form4) בדצמבר, בעל פה בפברואר עד מרץ.
 export function defaultWindows(cycle, today = D.today()) {
   const y = submissionYear(cycle, today);
   return {
-    form4: { start: `${y - 1}-10-01`, end: `${y - 1}-10-31` },
+    form4: { start: `${y - 1}-12-01`, end: `${y - 1}-12-31` },
     oral: { start: `${y}-02-01`, end: `${y}-03-31` },
   };
 }
@@ -57,7 +57,11 @@ export function defaultAdminEvents(cycle, { today = D.today(), kinds = ADMIN_KIN
 
 export const adminEventsOf = (state) => (state.adminEvents || [])
   .filter((e) => !(e.kind === 'form5' && e.title === OLD_FORM5 && !e.note))
-  .map((e) => (e.kind === 'form4' && e.title === OLD_FORM4 ? { ...e, title: ADMIN_KINDS.form4.title } : e));
+  .map((e) => (e.kind === 'form4' && e.title === OLD_FORM4 ? { ...e, title: ADMIN_KINDS.form4.title, ...movedWindow(e) } : e));
+
+// חלון ברירת המחדל הישן (אוקטובר) שהמורה לא שינה עובר לדצמבר.
+const movedWindow = (e) => (!e.note && e.start.endsWith('-10-01') && e.end.endsWith('-10-31')
+  ? { start: `${e.start.slice(0, 4)}-12-01`, end: `${e.start.slice(0, 4)}-12-31` } : {});
 
 export function missingKinds(state) {
   const have = new Set(adminEventsOf(state).map((e) => e.kind));
