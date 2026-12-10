@@ -1,4 +1,4 @@
-// תזכורות מנהלתיות למורה (טופס 4, טופס 5, תיאום מבחן בעל פה).
+// תזכורות מנהלתיות למורה (אישור מהפיקוח, תיאום מבחן בעל פה).
 // אלה אינן משימות: הן אוסף נתונים נפרד (adminEvents), בדומה לחופשות. הן אינן נכנסות לחישובי ציונים,
 // השלמה, הגשות או התראות, ואינן נשלחות לתלמידים (מוסתרות בשכבת הנתונים ב-gradepub.js).
 // כל הפונקציות מחזירות מצב חדש ואינן משנות את הקיים.
@@ -6,11 +6,16 @@ import { newId } from './logic.js';
 import { D } from './tasks.js';
 
 export const ADMIN_KINDS = {
-  form4: { title: 'תזכורת: מילוי טופס 4', icon: '📌' },
+  form4: { title: 'תזכורת: קבלת אישור מהפיקוח', icon: '📌' },
   form5: { title: 'תזכורת: מילוי טופס 5', icon: '📌' },
   oral: { title: 'תיאום מועד מבחן בעל פה עם הבוחן החיצוני והעברת העבודות אליו', icon: '📌' },
 };
-export const ADMIN_KIND_ORDER = ['form4', 'form5', 'oral'];
+export const ADMIN_KIND_ORDER = ['form4', 'oral'];
+
+// נתונים שנשמרו לפני השינוי (או שנוצרו בשרת שעוד לא התעדכן): כותרת ברירת המחדל הישנה של טופס 4 מוצגת בשם החדש,
+// ותזכורת טופס 5 מוסתרת. תזכורת שהמורה שינה לה כותרת או כתב לה הערה נשארת כמו שהיא.
+const OLD_FORM4 = 'תזכורת: מילוי טופס 4';
+const OLD_FORM5 = 'תזכורת: מילוי טופס 5';
 
 const clone = (s) => structuredClone(s);
 const pad = (n) => String(n).padStart(2, '0');
@@ -33,13 +38,11 @@ export function submissionYear(cycle, today = D.today()) {
   return m >= 9 ? y + 1 : y;
 }
 
-// ברירות מחדל (גמישות וניתנות לעריכה): טופס 4 באוקטובר, טופס 5 מ-3 עד 4 חודשים אחריו, בעל פה בפברואר עד מרץ.
+// ברירות מחדל (גמישות וניתנות לעריכה): אישור מהפיקוח (kind: form4) באוקטובר, בעל פה בפברואר עד מרץ.
 export function defaultWindows(cycle, today = D.today()) {
   const y = submissionYear(cycle, today);
-  const f4 = { start: `${y - 1}-10-01`, end: `${y - 1}-10-31` };
   return {
-    form4: f4,
-    form5: { start: addMonths(f4.start, 3), end: addMonths(f4.start, 4) },
+    form4: { start: `${y - 1}-10-01`, end: `${y - 1}-10-31` },
     oral: { start: `${y}-02-01`, end: `${y}-03-31` },
   };
 }
@@ -52,7 +55,9 @@ export function defaultAdminEvents(cycle, { today = D.today(), kinds = ADMIN_KIN
   return kinds.map((k) => make(k, w[k]));
 }
 
-export const adminEventsOf = (state) => state.adminEvents || [];
+export const adminEventsOf = (state) => (state.adminEvents || [])
+  .filter((e) => !(e.kind === 'form5' && e.title === OLD_FORM5 && !e.note))
+  .map((e) => (e.kind === 'form4' && e.title === OLD_FORM4 ? { ...e, title: ADMIN_KINDS.form4.title } : e));
 
 export function missingKinds(state) {
   const have = new Set(adminEventsOf(state).map((e) => e.kind));

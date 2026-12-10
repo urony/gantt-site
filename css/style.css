@@ -469,7 +469,7 @@ details.more .menu .btn { text-align: start; width: 100%; }
 
 .intro { margin: 0 0 12px; }
 
-/* תזכורות מנהלתיות למורה (טופס 4, טופס 5, מבחן בעל פה) וקרדיט. מובדלות ממשימות בצבע סגול, סמל 📌 וקו מקווקו. */
+/* תזכורות מנהלתיות למורה (אישור מהפיקוח, מבחן בעל פה) וקרדיט. מובדלות ממשימות בצבע סגול, סמל 📌 וקו מקווקו. */
 :root { --admin: #8a4fd6; }
 @media (prefers-color-scheme: dark) { :root { --admin: #b48aee; } }
 .credit { text-align: center; font-size: .78rem; color: var(--muted); opacity: .8; margin: -6px 0 10px; letter-spacing: .02em; }

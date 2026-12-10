@@ -2,6 +2,7 @@
 // הקובץ אחראי על המודל, הציור וגרירת פסים. שינוי מועד אינו נשמר כאן: הוא מדווח החוצה לאישור המורה.
 import { escapeHtml as esc } from './logic.js';
 import * as T from './tasks.js';
+import { adminEventsOf } from './admin-events.js';
 
 const ROW_H = 38;
 const HEAD_H = 46;
@@ -53,7 +54,7 @@ export function renderGantt(state, { filter, zoom, editable }) {
   const rows = buildRows(state, filter);
   if (!rows.length) return '<div class="empty">אין משימות להצגה. אפשר להוסיף משימה או להחיל את תבנית המשימות.</div>';
   // תזכורות מנהלתיות (למורה בלבד, בתצוגת כל הכיתה): שורות נפרדות מתחת למשימות, מובדלות בצבע, סמל וקו מקווקו
-  const adm = filter.type === 'class' ? [...(state.adminEvents || [])].sort((a, b) => (a.start < b.start ? -1 : 1)) : [];
+  const adm = filter.type === 'class' ? [...adminEventsOf(state)].sort((a, b) => (a.start < b.start ? -1 : 1)) : [];
   const { min, max } = range(state, rows, adm);
   const px = zoom;
   const days = T.D.diff(max, min) + 1;
