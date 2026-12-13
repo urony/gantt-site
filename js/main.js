@@ -464,26 +464,29 @@ function viewHome() {
   const alerts = [];
   const unreadN = N.notifCounts(state).unread;
   if (unreadN) alerts.push(`<div class="alert" style="border-inline-start-color:var(--brand)"><b>🔔 ${unreadN} התראות חדשות.</b> <a href="#/notifications">למרכז ההתראות</a></div>`);
-  if (pending.length) alerts.push(`<div class="alert"><b>⏳ ${pending.length} בקשות השלמה ממתינות לאישור שלך:</b> ${pending.slice(0, 4).map((p) => `<a href="#/gantt" data-open-task="${esc(p.t.id)}">${esc(p.t.title)} (${esc(p.u.name)})</a>`).join(', ')}.<br><span class="muted">מה לעשות: לפתוח את המשימה ולאשר את ההשלמה, או להחזיר לתיקון. <a href="#/tasks" data-ui="taskFilter=pending">לרשימת הבקשות</a></span></div>`);
-  if (unassigned.length) alerts.push(`<div class="alert"><b>${unassigned.length} תלמידים פעילים ללא קבוצה:</b> ${unassigned.map((s) => esc(s.name)).join(', ')}. <a href="#/students">לשיוך</a></div>`);
+  // כל התראה במסך הבית מובילה ישר למקום שבו מטפלים בה (עד שלושה קיצורים, והשאר ברשימה)
+  const allRows = S.trackerRows(state, { now: nowIso() });
+  const jump = (rows, type) => rows.slice(0, 3).map((r) => `<button class="btn small" data-action="attn" data-type="${type}" data-task="${esc(r.task.id)}" data-utype="${r.unit.type}" data-unit="${esc(r.unit.id)}"${r.latest ? ` data-sub="${esc(r.latest.id)}"` : ''}>${esc(r.unit.name)}: ${esc(r.task.title.slice(0, 24))}${r.task.title.length > 24 ? '…' : ''}</button>`).join(' ');
+  if (pending.length) alerts.push(`<div class="alert"><b>⏳ ${pending.length} בקשות השלמה ממתינות לאישור שלך:</b> ${pending.slice(0, 4).map((p) => `<a href="#/gantt" data-open-task="${esc(p.t.id)}" data-focus-unit="${esc(p.u.id)}">${esc(p.t.title)} (${esc(p.u.name)})</a>`).join(', ')}.<br><span class="muted">לחיצה פותחת את המשימה על השורה שממתינה לאישור. <a href="#/tasks" data-ui="taskFilter=pending">לרשימת הבקשות</a></span></div>`);
+  if (unassigned.length) alerts.push(`<div class="alert"><b>${unassigned.length} תלמידים פעילים ללא קבוצה:</b> ${unassigned.map((s) => esc(s.name)).join(', ')}. <a href="#/students" data-ui="filter=unassigned">לשיוך</a></div>`);
   if (emptyGroups.length) alerts.push(`<div class="alert"><b>${emptyGroups.length} קבוצות ריקות:</b> ${emptyGroups.map((g) => esc(g.name)).join(', ')}. <a href="#/groups">לקבוצות</a></div>`);
   const ss = S.trackerSummary(S.trackerRows(state, { now: nowIso() }));
   if (remoteMode) {
     const days = state.lastBackupAt ? Math.floor((Date.now() - Date.parse(state.lastBackupAt)) / 86400000) : null;
     if (days === null || days >= 7) alerts.push(`<div class="alert"><b>💾 ${days === null ? 'עדיין לא הורד גיבוי.' : `הגיבוי האחרון הורד לפני ${days} ימים.`}</b> מומלץ להוריד גיבוי אחת לשבוע ולשמור אותו מחוץ למערכת.<br><span class="muted"><a href="#/backup">למסך גיבוי ושחזור</a></span></div>`);
   }
-  if (ss.conversionFailed) alerts.push(`<div class="alert"><b>⚠ ${ss.conversionFailed} הגשות עם כשל בהמרה ל-PDF.</b> ההגשות נקלטו וחותמת הזמן שלהן נשמרה.<br><span class="muted">מה לעשות: לנסות המרה שוב או לבקש PDF נוסף. <a href="#/submissions" data-ui="subStatus=failed">להגשות</a></span></div>`);
-  if (ss.missingLate) alerts.push(`<div class="alert"><b>🔴 ${ss.missingLate} קבוצות או תלמידים לא הגישו אחרי המועד.</b> <a href="#/submissions" data-ui="subStatus=missing">לרשימה</a></div>`);
+  if (ss.conversionFailed) alerts.push(`<div class="alert"><b>⚠ ${ss.conversionFailed} הגשות עם כשל בהמרה ל-PDF.</b> ${jump(allRows.filter((r) => r.latest && r.conversion === 'failed'), 'convfail')}<br><span class="muted">ההגשות נקלטו וחותמת הזמן שלהן נשמרה. לנסות המרה שוב או לבקש PDF נוסף. <a href="#/submissions" data-ui="subStatus=failed">לכל הרשימה</a></span></div>`);
+  if (ss.missingLate) alerts.push(`<div class="alert"><b>🔴 ${ss.missingLate} קבוצות או תלמידים לא הגישו אחרי המועד.</b> ${jump(allRows.filter((r) => r.code === 'missing-late'), 'missing')}<br><span class="muted"><a href="#/submissions" data-ui="subStatus=missing">לכל הרשימה</a></span></div>`);
   const oqs = F.openQuestions(state);
   if (oqs.length) alerts.push(`<div class="alert"><b>❓ ${oqs.length} שאלות הבהרה מתלמידים ממתינות לתשובה.</b> ${oqs.slice(0, 3).map((x) => `<button class="btn small" data-action="open-question" data-id="${esc(x.comment.id)}">${esc(studentNameOf(x.question.authorId))}: ${esc(x.question.text.slice(0, 26))}…</button>`).join(' ')}<br><span class="muted">לחיצה על שאלה פותחת אותה ישירות, ושם אפשר לענות.</span></div>`);
-  const toReview = S.trackerRows(state, { now: nowIso() }).filter((r) => r.latest && F.attentionReasons(state, r.latest, r.completion).includes('review')).length;
-  if (toReview) alerts.push(`<div class="alert" style="border-inline-start-color:var(--brand)"><b>📥 ${toReview} הגשות ממתינות לבדיקה שלך.</b> <a href="#/submissions" data-ui="subStatus=needs">לרשימת ההגשות</a></div>`);
-  const fixedN = S.trackerRows(state, { now: nowIso() }).filter((r) => r.correctionState === 'submitted').length;
-  if (fixedN) alerts.push(`<div class="alert" style="border-inline-start-color:var(--brand)"><b>🔁 ${fixedN} גרסאות מתוקנות הוגשו.</b> <span class="muted">לידיעתך. הן אינן ממתינות לבדיקה, ואפשר לפתוח אותן לבדיקה חוזרת אם תרצה.</span> <a href="#/submissions" data-ui="subStatus=fixed">להצגה</a></div>`);
+  const reviewRows = allRows.filter((r) => r.latest && F.attentionReasons(state, r.latest, r.completion).includes('review'));
+  if (reviewRows.length) alerts.push(`<div class="alert" style="border-inline-start-color:var(--brand)"><b>📥 ${reviewRows.length} הגשות ממתינות לבדיקה שלך.</b> ${jump(reviewRows, 'newsub')}<br><span class="muted">לחיצה פותחת את הבדיקה של אותה עבודה. <a href="#/submissions" data-ui="subStatus=needs">לכל הרשימה</a></span></div>`);
+  const fixedRows = allRows.filter((r) => r.correctionState === 'submitted');
+  if (fixedRows.length) alerts.push(`<div class="alert" style="border-inline-start-color:var(--brand)"><b>🔁 ${fixedRows.length} גרסאות מתוקנות הוגשו.</b> ${jump(fixedRows, 'fixed')}<br><span class="muted">לידיעתך. הן אינן ממתינות לבדיקה, ואפשר לפתוח אותן לבדיקה חוזרת. <a href="#/submissions" data-ui="subStatus=fixed">לכל הרשימה</a></span></div>`);
   const toSend = F.sendableBatch(state).length;
-  if (toSend) alerts.push(`<div class="alert"><b>📤 ${toSend} עבודות סומנו "סיימתי לבדוק" וטרם נשלח משוב על הערותיהן.</b> <a href="#/submissions">להגשות</a><br><span class="muted">הערות טיוטה אינן גלויות לתלמידים עד שליחה מפורשת.</span></div>`);
+  if (toSend) alerts.push(`<div class="alert"><b>📤 ${toSend} עבודות סומנו "סיימתי לבדוק" וטרם נשלח משוב על הערותיהן.</b> <button class="btn small" data-action="fb-batch">לשליחת המשוב</button><br><span class="muted">הערות טיוטה אינן גלויות לתלמידים עד שליחה מפורשת.</span></div>`);
   const viol = T.dependencyViolations(state);
-  if (viol.length) alerts.push(`<div class="alert"><b>⛔ ${viol.length} אזהרות תכנון (תלויות שבורות):</b> משימה מתחילה לפני שהקודמת הסתיימה.<br><span class="muted">מה לעשות: להזיז אחת מהמשימות בגאנט או לערוך את התלויות. <a href="#/gantt">לגאנט</a></span></div>`);
+  if (viol.length) alerts.push(`<div class="alert"><b>⛔ ${viol.length} אזהרות תכנון (תלויות שבורות):</b> משימה מתחילה לפני שהקודמת הסתיימה. ${viol.slice(0, 3).map((v) => `<a href="#/gantt" data-open-task="${esc(v.taskId)}">${esc((taskById(v.taskId) || {}).title || '')}</a>`).join(', ')}<br><span class="muted">לחיצה פותחת את המשימה לעדכון תאריכים או תלויות. <a href="#/gantt">לגאנט</a></span></div>`);
   if (!state.cycle || !state.cycle.start) alerts.push('<div class="alert">לא הוגדרו תאריכי מחזור. <a href="#/cycle">להגדרה</a></div>');
   const upcoming = T.orderedTasks(state).filter((t) => t.due >= T.D.today()).sort((a, b) => (a.due < b.due ? -1 : 1)).slice(0, 4);
   const adminUp = AE.upcomingAdminEvents(state, T.D.today());
@@ -613,6 +616,7 @@ function afterRender() {
   syncStickyTop();
   if (route() !== 'review' && ui.viewer) { ui.viewer.destroy(); ui.viewer = null; }
   if (route() === 'review') initReview();
+  if (route() === 'submissions' && ui.focusRow) { const key = ui.focusRow; ui.focusRow = null; flashTarget(document.querySelector(`tr[data-row="${CSS.escape(key)}"]`)); }
   if (route() === 'gantt' && session && session.role === 'teacher') {
     const f = filterOf(ui.gFilter);
     attachDrag($app, state, f, {
@@ -1873,6 +1877,50 @@ async function addReviewComment(general) {
   toast(`ההערה ${scope === 'general' ? 'הכללית ' : ''}נוספה כטיוטה (${who}) ונשמרת ברקע. התלמיד לא רואה אותה עד לשליחת משוב.`);
 }
 
+// מעבר ישיר להערה שעליה נשאלה שאלת הבהרה (ממסך הבית, מההגשות ומההתראות)
+function openQuestion(commentId) {
+  const c = state.comments.find((x) => x.id === commentId);
+  if (!c) { toast('השאלה לא נמצאה', true); return; }
+  ui.reviewSub = c.submissionId; ui.rvFocus = commentId; ui.rvFilter = 'all'; ui.rvSel = null;
+  $dlg.close();
+  if (location.hash === '#/review') render(); else location.hash = '#/review';
+}
+
+function openReview(submissionId) {
+  ui.reviewSub = submissionId; ui.rvSel = null;
+  $dlg.close();
+  if (location.hash === '#/review') render(); else location.hash = '#/review';
+}
+
+const attnData = (n) => {
+  const f = n.refs || {};
+  return Object.entries({ type: n.type, comment: f.commentId, sub: f.subId, task: f.taskId, utype: f.unitType, unit: f.unitId })
+    .filter(([, v]) => v).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ');
+};
+
+// מוביל ישר למקום הטיפול. מחזיר false כשאין יעד מדויק (ואז משמש הקישור הכללי).
+function goAttention(d) {
+  if (d.comment) { openQuestion(d.comment); return true; }
+  if ((d.type === 'newsub' || d.type === 'late') && d.sub) {
+    const x = (state.submissions || []).find((v) => v.id === d.sub);
+    if (x && x.conversion.status === 'done') { openReview(x.id); return true; }
+  }
+  if (!d.task || !d.unit) return false;
+  ui.subStatus = { missing: 'missing', convfail: 'failed', fixed: 'fixed' }[d.type] || 'needs';
+  ui.subTask = 'all';
+  ui.focusRow = `${d.task}|${d.utype}|${d.unit}`;
+  $dlg.close();
+  if (location.hash === '#/submissions') render(); else location.hash = '#/submissions';
+  return true;
+}
+
+function flashTarget(el) {
+  if (!el) return;
+  el.scrollIntoView({ block: 'center' });
+  el.classList.add('flash-target');
+  setTimeout(() => el.classList.remove('flash-target'), 2500);
+}
+
 async function initReview() {
   if (ui.viewer) { ui.viewer.destroy(); ui.viewer = null; }
   ui.rvSel = null;
@@ -1897,6 +1945,7 @@ async function initReview() {
   }
   if (focus) {
     document.querySelector(`#rvList [data-id="${focus}"]`)?.scrollIntoView({ block: 'center' });
+    document.querySelector(`#rvList li[data-id="${focus}"] .thr-box`)?.scrollIntoView({ block: 'nearest' });
     setTimeout(() => { ui.rvNew = null; document.querySelector('#rvList .just-added')?.classList.remove('just-added'); }, 2500);
   }
   try {
@@ -2291,18 +2340,21 @@ function viewSubmissions() {
     needs: rows.filter((r) => r.b.reasons.length).length, all: rows.length, missing: rows.filter((r) => r.b.missing).length,
     treated: rows.filter((r) => r.b.treated).length, late: sum.late, failed: sum.conversionFailed,
   };
-  const flt = ['needs', 'all', 'missing', 'treated', 'late', 'failed', 'returned', 'fixed'].includes(ui.subStatus) ? ui.subStatus : 'needs';
-  const pass = { needs: (r) => r.b.reasons.length, all: () => true, missing: (r) => r.b.missing, treated: (r) => r.b.treated, returned: (r) => r.correctionState === 'returned', fixed: (r) => r.correctionState === 'submitted' || r.correctionState === 'rereview', late: (r) => r.code === 'late', failed: (r) => r.latest && r.conversion === 'failed' }[flt];
+  let flt = ['needs', 'all', 'missing', 'treated', 'late', 'failed', 'returned', 'fixed'].includes(ui.subStatus) ? ui.subStatus : 'needs';
+  const passes = { needs: (r) => r.b.reasons.length, all: () => true, missing: (r) => r.b.missing, treated: (r) => r.b.treated, returned: (r) => r.correctionState === 'returned', fixed: (r) => r.correctionState === 'submitted' || r.correctionState === 'rereview', late: (r) => r.code === 'late', failed: (r) => r.latest && r.conversion === 'failed' };
   const sortKey = ['name', 'date', 'due'].includes(ui.subSort) ? ui.subSort : 'name';
   const sortDir = ui.subDir === 'desc' ? 'desc' : 'asc';
-  const shown = S.sortTrackerRows(rows.filter(pass), sortKey, sortDir);
+  const rowKey = (r) => `${r.task.id}|${r.unit.type}|${r.unit.id}`;
+  // הגענו מקיצור לשורה מסוימת: אם היא לא בסינון, מציגים את כל ההגשות
+  if (ui.focusRow && !rows.filter(passes[flt]).some((r) => rowKey(r) === ui.focusRow)) { flt = 'all'; ui.subStatus = 'all'; }
+  const shown = S.sortTrackerRows(rows.filter(passes[flt]), sortKey, sortDir);
   const label = { needs: 'דורשים טיפול', all: 'כל ההגשות', missing: 'לא הוגשו', treated: 'טופלו', late: 'הוגשו באיחור', failed: 'כשל בהמרה', returned: 'הוחזרו לתיקון', fixed: 'תיקון הוגש' };
   const chipIds = ['needs', 'all', 'missing', 'treated', ...['returned', 'fixed'].filter((k) => cnt[k] || flt === k), ...(['late', 'failed'].includes(flt) ? [flt] : [])];
   const chips = chipIds.map((k) => `<button class="chip ${flt === k ? 'on' : ''}" data-action="sub-filter" data-v="${k}" aria-pressed="${flt === k}" ${k === 'treated' ? 'title="סומנו \'טופל\' או שההשלמה אושרה"' : ''}>${label[k]} <span class="chip-n">${cnt[k]}</span></button>`).join('');
   const trs = shown.map((r) => {
     const reasons = r.b.reasons.map((k) => `<span class="wbadge st-pending">${ATTN_LABEL[k]}</span>`).join(' ');
     const conv = r.latest && r.conversion !== 'done' ? conversionBadge(r) : '';
-    return `<tr>
+    return `<tr data-row="${esc(rowKey(r))}">
       <td><b>${esc(r.unit.name)}</b>${ui.subTask === 'all' ? `<div class="muted">${esc(r.task.title)}</div>` : ''}</td>
       <td>${submissionBadge(r)}${r.correction ? `<div>${fixBadge(r.correction)}</div>` : ''}${r.latest ? `<div class="muted">${fmtDT(r.latest.uploadedAt)} · גרסה ${r.versions}${r.unit.type === 'group' ? ` · ${esc(r.uploader)}` : ''}</div>` : ''}</td>
       <td>${fmtD(r.due)}</td>
@@ -2666,7 +2718,7 @@ function notifAlertsHtml() {
     const ev = n.source !== 'event' ? '' : n.resolvedAt ? `<button class="btn small" data-action="notif-reopen" data-id="${esc(n.id)}">פתח מחדש</button>` : `<button class="btn small" data-action="notif-resolve" data-id="${esc(n.id)}" title="האירוע לא נסגר לבד: סימון מעיד שטיפלת בו">סגור כטופל</button>`;
     return `<div class="ntf ${st}"><div class="ntf-main"><div><b>${ty.icon} ${esc(ty.label)}</b> ${badge}${n.count > 1 ? ` <span class="muted">(${n.count} פעמים)</span>` : ''}</div>
       <div style="white-space:pre-line">${notifText(n.text)}</div><div class="muted">${fmtDay(n.lastAt)}${n.resolvedAt ? ` · טופלה ${fmtDay(n.resolvedAt)}` : ''}</div></div>
-      <div class="ntf-act">${n.link && n.link !== '#/notifications' && !n.resolvedAt ? `<button class="btn small primary" data-action="notif-open" data-id="${esc(n.id)}" data-link="${esc(n.link)}">פתח</button>` : ''}${rd}${ev}</div></div>`;
+      <div class="ntf-act">${n.link && n.link !== '#/notifications' && !n.resolvedAt ? `<button class="btn small primary" data-action="notif-open" data-id="${esc(n.id)}" data-link="${esc(n.link)}" ${attnData(n)}>פתח</button>` : ''}${rd}${ev}</div></div>`;
   };
   return `<p class="muted">"נקראה" אומר שראית את ההתראה. "טופלה" אומר שהבעיה נפתרה: ברוב הסוגים זה קורה אוטומטית כשהמצב משתנה (למשל אחרי הגשה), ואירוע כמו קובץ גדול מדי נסגר על ידך.</p>
     <div class="sub-bar"><div class="chips" role="group" aria-label="סינון התראות">${chips}</div>
@@ -3215,7 +3267,7 @@ document.addEventListener('click', async (ev) => {
     if (uiLink.getAttribute('href') === location.hash) render();
   }
   const link = ev.target.closest('[data-open-task]');
-  if (link) { setTimeout(() => taskDialog(link.dataset.openTask), 80); }
+  if (link) { setTimeout(() => { taskDialog(link.dataset.openTask); if (link.dataset.focusUnit) flashTarget($dlg.querySelector(`[data-action="review"][data-unit="${CSS.escape(link.dataset.focusUnit)}"]`)?.closest('tr, li')); }, 80); }
   const rvItem = ev.target.closest('.rv-item');
   if (rvItem && ui.viewer && !ev.target.closest('button, select, textarea, input')) { ui.rvActive = rvItem.dataset.id; if (!ui.rvEdit) rvOpenOnly(rvItem.dataset.id); ui.viewer.activate(rvItem.dataset.id, true); rerenderRvList(); }
   const admEl = ev.target.closest('[data-admin]');
@@ -3282,7 +3334,7 @@ document.addEventListener('click', async (ev) => {
     case 'notif-read': await run(() => api.markNotifRead([id], true)); break;
     case 'notif-unread': await run(() => api.markNotifRead([id], false)); break;
     case 'notif-read-all': await run(() => api.markNotifRead('all', true), 'כל ההתראות סומנו כנקראו. הן ממשיכות להופיע כל עוד הבעיה קיימת'); break;
-    case 'notif-open': { const link = el.dataset.link; const ok = await run(() => api.markNotifRead([id], true)); if (ok && link && link !== location.hash) location.hash = link; break; }
+    case 'notif-open': { const d = { ...el.dataset }; const ok = await run(() => api.markNotifRead([id], true)); if (ok && !goAttention(d) && d.link && d.link !== location.hash) location.hash = d.link; break; }
     case 'notif-resolve': await run(() => api.resolveNotifEvent(id), 'האירוע נסגר כטופל'); break;
     case 'notif-reopen': await run(() => api.reopenNotifEvent(id), 'האירוע נפתח מחדש'); break;
     case 'rem-task-edit': taskReminderDialog(id); break;
@@ -3345,7 +3397,7 @@ document.addEventListener('click', async (ev) => {
     case 'tpl-del': bankDeleteDialog(id); break;
     case 'deactivate': deactivateDialog(id); break;
     case 'demo-link': ev.preventDefault(); toast('זה קישור דמה ולכן הוא אינו נפתח. במערכת אמיתית יופיע כאן קישור למסמך Google, לקובץ PDF או לאתר.'); break;
-    case 'open-review': { ui.reviewSub = id; ui.rvSel = null; $dlg.close(); if (location.hash === '#/review') render(); else location.hash = '#/review'; break; }
+    case 'open-review': openReview(id); break;
     case 'rv-zoom-in': if (ui.viewer) { await ui.viewer.zoom(1.2); document.getElementById('rvZoom').textContent = `${ui.viewer.zoomPercent}%`; } break;
     case 'rv-zoom-out': if (ui.viewer) { await ui.viewer.zoom(1 / 1.2); document.getElementById('rvZoom').textContent = `${ui.viewer.zoomPercent}%`; } break;
     case 'rv-fit': if (ui.viewer) { await ui.viewer.fit(); document.getElementById('rvZoom').textContent = `${ui.viewer.zoomPercent}%`; } break;
@@ -3494,14 +3546,8 @@ document.addEventListener('click', async (ev) => {
     case 'rv-goto-score': { const e2 = document.getElementById('rvScore'); if (e2) e2.scrollIntoView({ behavior: 'smooth', block: 'start' }); break; }
     case 'sub-filter': ui.subStatus = el.dataset.v; render(); break;
     case 'rv-filter': ui.rvFilter = el.dataset.v; renderReviewList(); break;
-    case 'open-question': {
-      const c = state.comments.find((x) => x.id === id);
-      if (!c) { toast('השאלה לא נמצאה', true); break; }
-      ui.reviewSub = c.submissionId; ui.rvFocus = id; ui.rvFilter = 'all'; ui.rvSel = null;
-      $dlg.close();
-      if (location.hash === '#/review') render(); else location.hash = '#/review';
-      break;
-    }
+    case 'open-question': openQuestion(id); break;
+    case 'attn': goAttention({ ...el.dataset }); break;
     case 'rv-return': returnDialog(reviewSubmission().id); break;
     case 'rv-reopen': { if (await revOp(() => api.reopenForReview(id), 'הגרסה המתוקנת נפתחה לבדיקה חוזרת. זה אינו אישור של התיקון')) { renderReviewFix(); renderReviewList(); } break; }
     case 'rv-due-save': { const v = document.getElementById('rvFixDue').value; if (await revOp(() => api.setCorrectionDue(id, v || null), 'מועד התיקון עודכן')) renderReviewFix(); break; }

@@ -295,6 +295,8 @@ label.btn { display: inline-flex; align-items: center; cursor: pointer; }
 .aud.p { border-color: #9b4dca; color: #7b2fa5; }
 .rv-item.just-added { animation: rvflash 2.4s ease-out; }
 @keyframes rvflash { 0%, 55% { background: color-mix(in srgb, var(--brand) 22%, var(--card)); } 100% { background: transparent; } }
+/* הדגשה קצרה של המקום שאליו הגענו מקיצור "דורש טיפול" */
+.flash-target, tr.flash-target > td { animation: rvflash 2.4s ease-out; }
 .cat-row { flex-direction: column; align-items: stretch; gap: 4px; }
 .cat-main { display: flex; gap: 8px; align-items: center; }
 .cat-main input[type=text] { flex: 1; }

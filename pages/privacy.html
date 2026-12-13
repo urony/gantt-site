@@ -18,7 +18,7 @@ code{background:#f3f5f8;padding:0 .3rem;border-radius:4px}
 <body>
 <nav><a href="../">דף הבית</a><a href="privacy.html">מדיניות פרטיות</a><a href="terms.html">תנאי שימוש</a><a href="teachers.html">מדריך למורים</a><a href="../join/">הצטרפות מורים</a></nav>
 <h1>מדיניות פרטיות</h1>
-<p class="muted">מערכת ליווי עבודות גמר ("המערכת") · עדכון אחרון: 2026-11-04 · מפעיל האתר: אורי העליון · פניות בנושא פרטיות: <a href="mailto:uribyology@gmail.com">uribyology@gmail.com</a></p>
+<p class="muted">מערכת ליווי עבודות גמר ("המערכת") · עדכון אחרון: 2026-12-13 · מפעיל האתר: אורי העליון · פניות בנושא פרטיות: <a href="mailto:uribyology@gmail.com">uribyology@gmail.com</a></p>
 
 <h2>1. בקצרה</h2>
 <p>המערכת עוזרת למורה ללוות תלמידים בעבודת גמר: מועדים, משימות, הגשת קבצים, הערות ומשוב. <strong>כל הנתונים נשמרים בחשבון Google של המורה שהקים את המערכת, ולא אצל מפעיל האתר.</strong> מפעיל האתר אינו רואה, אינו מקבל ואינו שומר שמות תלמידים, עבודות, הערות או ציונים.</p>
@@ -51,9 +51,10 @@ code{background:#f3f5f8;padding:0 .3rem;border-radius:4px}
 <table>
 <tr><th>מי</th><th>מתי</th><th>הרשאה</th><th>למה</th></tr>
 <tr><td>מורה ותלמיד</td><td>כניסה לאתר</td><td>זיהוי בסיסי (openid, דוא"ל, שם)</td><td>לזהות מי נכנס ולהתאים לרשימת המורה</td></tr>
-<tr><td>מורה</td><td>הקמה חד-פעמית בדף ההצטרפות</td><td>ניהול פרויקטי Apps Script ופריסתם; יצירת פרויקט Google Cloud אישי; דוא"ל</td><td>ליצור את שרת המורה בחשבונו, לפרוס אותו ולהפעיל את שירות העדכונים בפרויקט האישי שלו. ההרשאות נשארות בדפדפן המורה בזמן ההקמה בלבד, ואינן נשמרות או נשלחות לאיש</td></tr>
-<tr><td>המורה (בעל השרת)</td><td>אישור חד-פעמי של השרת האישי</td><td>Google Drive; פנייה לשירותים חיצוניים; הרצה מתוזמנת; עדכון קוד הפרויקט; דוא"ל</td><td>שמירת הקבצים והנתונים בתיקיית המערכת, בדיקה והתקנת עדכונים חתומים, אימות זהות מול Google</td></tr>
+<tr><td>מורה</td><td>הקמה חד-פעמית בדף ההצטרפות</td><td><code>script.projects</code> (יצירה ועדכון של פרויקטי Apps Script); <code>script.deployments</code> (יצירה ועדכון של פריסות); <code>cloudplatformprojects</code> (יצירת פרויקט Google Cloud אישי בלבד); <code>service.management</code> (הפעלת Apps Script API בפרויקט האישי הזה בלבד); <code>userinfo.email</code> (הצגת החשבון שמוקם)</td><td>ליצור את שרת המורה בחשבונו, לפרוס אותו ולהפעיל את שירות העדכונים בפרויקט האישי שלו. ההרשאות נשארות בדפדפן המורה בזמן ההקמה בלבד, ואינן נשמרות או נשלחות לאיש</td></tr>
+<tr><td>המורה (בעל השרת)</td><td>אישור חד-פעמי של השרת האישי (הסקריפט של המורה, לא של מפעיל האתר)</td><td><code>drive</code>; <code>script.external_request</code>; <code>script.scriptapp</code>; <code>script.projects</code>; <code>script.deployments</code>; <code>userinfo.email</code></td><td>שמירת הקבצים והנתונים בתיקיית המערכת, בדיקה והתקנת עדכונים חתומים באמצעות טריגר מתוזמן, אימות זהות מול Google</td></tr>
 </table>
+<p class="muted">הרשימה משקפת את הקוד. כל שינוי בהרשאות ייכלל בעדכון של מדיניות זו לפני כניסתו לתוקף.</p>
 <p>ההרשאות ניתנות על ידי המורה לשרת <strong>שבבעלותו</strong>. מפעיל האתר אינו מקבל גישה ל-Drive של המורה, ואין בידיו מפתח או אסימון שמאפשרים זאת.</p>
 
 <h2>5. מי יכול לגשת למידע</h2>
@@ -84,6 +85,9 @@ code{background:#f3f5f8;padding:0 .3rem;border-radius:4px}
 <h2>8. מה מפעיל האתר כן מקבל</h2>
 <p>פניות שתשלחו אליו מרצונכם בדוא"ל (שם, כתובת, תוכן הפנייה) ישמשו למענה בלבד וימחקו לפי בקשה.</p>
 
+<h2>8א. שירותים חיצוניים ובינה מלאכותית</h2>
+<p>המערכת אינה שולחת נתוני מורים או תלמידים לשירותי צד שלישי (פרט ל-Google, שמארחת את החשבון והאחסון של המורה). חלונית ה"תשתית AI" הניסיונית במסך הבדיקה כבויה כברירת מחדל ואינה מחוברת לספק בינה מלאכותית: לא מועבר באמצעותה מידע החוצה. אם בעתיד תתווסף יכולת כזו, היא תופעל רק בהסכמה מפורשת של המורה, ומדיניות זו תתעדכן לפני כן. מידע מ-Google אינו משמש לאימון מודלים.</p>
+
 <h2>9. שמירה ומחיקה</h2>
 <ul>
 <li>המורה שולט בנתונים: אפשר לערוך, לייצא (גיבוי) ולמחוק אותם.</li>
@@ -99,10 +103,22 @@ code{background:#f3f5f8;padding:0 .3rem;border-radius:4px}
 <p><a href="mailto:uribyology@gmail.com">uribyology@gmail.com</a></p>
 
 <div class="en" lang="en" dir="ltr">
-<h2>Privacy Policy (English summary)</h2>
-<p><strong>Student-and-teacher project guidance system for Israeli high-school thesis projects.</strong> Operator: אורי העליון. Contact: <a href="mailto:uribyology@gmail.com">uribyology@gmail.com</a>. Last updated: 2026-11-04.</p>
+<h2>Privacy Policy (English)</h2>
+<p><strong>Student-and-teacher project guidance system for Israeli high-school thesis projects.</strong> Operator: אורי העליון. Contact: <a href="mailto:uribyology@gmail.com">uribyology@gmail.com</a>. Last updated: 2026-12-13.</p>
 <p><strong>What the app does.</strong> The site is a static web app. Each teacher sets up their own private copy of the server code in their own Google account (Google Apps Script). All data (students, tasks, submissions, feedback, grades) is stored only in that teacher's Google Drive. The operator has no database and cannot access teacher or student data.</p>
 <p><strong>Google user data.</strong> Sign-in uses basic profile identifiers (openid, email, name) to match users to the teacher's roster. During the one-time teacher setup, the setup page (running in the teacher's browser) uses the Apps Script API and Cloud Resource Manager/Service Usage APIs, with the teacher's explicit consent, solely to create and deploy the teacher's own Apps Script project and personal Cloud project. Those access tokens stay in browser memory, are not stored, and are not sent to the operator or any third party. The teacher's own server later asks the teacher for Drive access to store its data in the teacher's own Drive, and for permission to install signed updates.</p>
+<table>
+<tr><th>Scope</th><th>Who / when</th><th>Purpose</th></tr>
+<tr><td><code>script.projects</code></td><td>Teacher, one-time setup</td><td>Create the teacher's own Apps Script project and upload the system's code into it</td></tr>
+<tr><td><code>script.deployments</code></td><td>Teacher, one-time setup</td><td>Create a version and deploy the project as the teacher's private web app</td></tr>
+<tr><td><code>cloudplatformprojects</code></td><td>Teacher, one-time setup</td><td>Create a personal Google Cloud project in the teacher's account (project creation only), so the teacher's own server can install signed updates to itself</td></tr>
+<tr><td><code>service.management</code></td><td>Teacher, one-time setup</td><td>Enable the Apps Script API in that personal project (service enablement only)</td></tr>
+<tr><td><code>userinfo.email</code>, <code>openid</code></td><td>Teacher and student sign-in</td><td>Show which account is being set up; match a signed-in user to the teacher's roster</td></tr>
+<tr><td><code>drive</code>, <code>script.external_request</code>, <code>script.scriptapp</code>, <code>script.projects</code>, <code>script.deployments</code></td><td>Teacher's own script (not the operator's app), one-time approval by the teacher</td><td>Store data in the teacher's Drive, fetch signed update manifests from the public site, run a scheduled update check, install updates</td></tr>
+</table>
+<p><strong>External services and AI.</strong> No teacher or student data is sent to third-party services (other than Google, which hosts the teacher's account and storage). The experimental "AI" panel in the review screen is off by default and is not connected to any AI provider; no data leaves through it. If such a feature is ever added it will require the teacher's explicit consent and this policy will be updated first. Google user data is never used to train AI models.</p>
+<p><strong>Students and minors.</strong> A teacher adds students in their educational capacity and is responsible for the permissions required by the school, the Ministry of Education and privacy law. The operator does not contact students. Student data requests (access, correction, deletion) are handled by the teacher, who controls the data.</p>
+<p><strong>Security.</strong> Data is protected by the teacher's Google account security. Updates are installed only if digitally signed (Ed25519) by the operator and integrity-checked; a failing update is rolled back automatically without data loss.</p>
 <p><strong>Limited Use.</strong> The app's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements. Data is used only to provide user-facing features; it is not sold, not used for advertising, not shared with third parties, not used to train AI models, and not read by humans at the operator.</p>
 <p><strong>Retention and deletion.</strong> Data lives in the teacher's account and is controlled by the teacher. Deleting the Drive folder and the Apps Script and Cloud projects removes everything. Access can be revoked at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</p>
 </div>

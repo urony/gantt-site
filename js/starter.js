@@ -3,7 +3,7 @@
 // קישורי הדמה של תבנית הדמו לא נכללים. אין החלה אוטומטית של הבנק על המחזור, כי תאריכי המחזור עוד לא הוגדרו.
 import * as C from './cycles.js';
 import * as T from './tasks.js';
-import { TEMPLATE } from './seed.js';
+import { TEMPLATE } from './curriculum.js';
 
 export const STARTER_CYCLE_NAME = 'המחזור שלי';
 

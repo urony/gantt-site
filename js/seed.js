@@ -1,52 +1,46 @@
-// נתוני דמה בלבד: שמות מומצאים ודוא"ל בדומיין שאינו קיים. אין כאן מידע אמיתי.
+// נתוני דמה בלבד: שמות מומצאים ודוא"ל בדומיין שאינו קיים. אין כאן מידע אמיתי, וגם המטופלים במסמכים בדויים.
+// המשימות לפי תוכנית הלימודים (curriculum.js). כמה עבודות כבר בדוקות כדי להדגים את תהליך הבדיקה.
+// (הבדיקות האוטומטיות משתמשות בנתונים קבועים נפרדים: tests/fixtures/demo-state.js)
 import { emptyState, createCycle, addStudent, addGroup, assignStudent, membersOf, setStudentActive, GROUP_COLORS, GROUP_SYMBOLS } from './logic.js';
 import * as T from './tasks.js';
 import * as C from './cycles.js';
-import { defaultAdminEvents } from './admin-events.js';
 import * as S from './submissions.js';
 import * as R from './review.js';
 import * as F from './feedback.js';
 import * as X from './corrections.js';
+import * as K from './rubrics.js';
+import * as G from './grades.js';
+import * as P from './gradepub.js';
+import { defaultAdminEvents } from './admin-events.js';
+import { buildDefaultLibrary } from './rubric-defaults.js';
+import { TEMPLATE } from './curriculum.js';
+import { ANCHORS } from './demo-anchors.js';
 
 const FIRST = ['נועה', 'יובל', 'מאיה', 'איתי', 'שירה', 'עידו', 'תמר', 'אורי', 'ליאור', 'דנה', 'רועי', 'נטע', 'גיל', 'הילה', 'אמיר', 'רוני', 'עומר', 'מיכל', 'אביב', 'יעל', 'ניר', 'שקד', 'אלון', 'רז', 'טל', 'ענבר', 'דור', 'גפן', 'ים', 'סתיו'];
 const LAST = ['כהן', 'לוי', 'מזרחי', 'פרץ', 'ביטון', 'אברהם', 'פרידמן', 'דהן', 'אזולאי', 'שמעון'];
-const GROUP_NAMES = ['לב וכלי דם', 'מערכת העצבים', 'מערכת הנשימה', 'מערכת השלד', 'מערכת העיכול', 'המערכת החיסונית', 'מערכת האנדוקרינית', 'מערכת השתן', 'עור ותחושה', 'גנטיקה'];
+// כל קבוצה עוקבת אחר שלושה מטופלים עם אותו מצב בריאותי
+const GROUP_NAMES = ['סוכרת מסוג 2', 'אוטם בשריר הלב', 'שבץ מוחי', 'אסתמה', 'קוליטיס כיבית', 'טרשת נפוצה', 'אי ספיקת כליות כרונית', 'אוסטאופורוזיס', 'מחלת פרקינסון', 'סרטן השד'];
 
-// תבנית משימות לדוגמה (המורה יכול לערוך הכול: הוספה, מחיקה, מועדים וסדר). היסט וימים נספרים מתחילת המחזור.
-export const TEMPLATE = [
-  { key: 'topic', title: 'בחירת נושא וקבוצה', kind: 'group', startOffset: 0, duration: 21, weight: 0 },
-  { key: 'proposal', sub: true, title: 'הצעת מחקר', kind: 'group', startOffset: 22, duration: 28, weight: 5, dep: 'topic', links: [{ title: 'דף הנחיות להצעת מחקר (דמה)', url: 'https://example.com/guidelines' }, { title: 'דוגמה להצעה טובה (דמה)', url: 'https://example.com/sample.pdf' }] },
-  { key: 'log', title: 'יומן עבודה אישי', kind: 'personal', startOffset: 22, duration: 240, weight: 5 },
-  { key: 'summary', sub: true, title: 'סיכום אישי קצר', kind: 'personal', startOffset: 40, duration: 24, weight: 0 },
-  { key: 'review', title: 'סקירת ספרות', kind: 'group', startOffset: 51, duration: 42, weight: 10, dep: 'proposal' },
-  { key: 'method', title: 'תכנון שיטת העבודה', kind: 'group', startOffset: 94, duration: 28, weight: 5, dep: 'review' },
-  { key: 'data', title: 'איסוף נתונים', kind: 'group', startOffset: 123, duration: 56, weight: 10, dep: 'method' },
-  { key: 'results', title: 'ניתוח ותוצאות', kind: 'group', startOffset: 180, duration: 35, weight: 10, dep: 'data' },
-  { key: 'draft', sub: true, title: 'טיוטה ראשונה', kind: 'group', startOffset: 216, duration: 35, weight: 15, dep: 'results' },
-  { key: 'fix', title: 'תיקונים לפי משוב', kind: 'group', startOffset: 252, duration: 21, weight: 5, dep: 'draft' },
-  { key: 'reflect', sub: true, title: 'רפלקציה אישית', kind: 'personal', startOffset: 252, duration: 21, weight: 5, dep: 'draft' },
-  { key: 'final', sub: true, title: 'הגשה סופית', kind: 'group', startOffset: 274, duration: 14, weight: 10, dep: 'fix' },
-  { key: 'defense', title: 'הגנה בעל פה', kind: 'personal', startOffset: 289, duration: 14, weight: 20, dep: 'final' },
-];
+// מספר גרסת נתוני הדמו. כשהוא עולה, דפדפן עם נתוני דמה ישנים נטען מחדש אוטומטית (נתוני דמה בלבד).
+export const DEMO_SEED = 9;
+
+const teacher = { role: 'teacher', userId: 'teacher' };
 
 export function buildDemoState() {
   let s = emptyState();
   s = createCycle(s, { name: 'מחזור דמה תשפ"ז', start: '2026-09-01', end: '2027-06-30', defenseDate: '2027-06-15' });
   GROUP_NAMES.forEach((name, i) => { s = addGroup(s, { name, color: GROUP_COLORS[i], symbol: GROUP_SYMBOLS[i] }); });
-  FIRST.forEach((f, i) => {
-    s = addStudent(s, { name: `${f} ${LAST[i % LAST.length]}`, email: `student${String(i + 1).padStart(2, '0')}@example.invalid` });
-  });
+  FIRST.forEach((f, i) => { s = addStudent(s, { name: `${f} ${LAST[i % LAST.length]}`, email: `student${String(i + 1).padStart(2, '0')}@example.invalid` }); });
   // שלושה תלמידים בכל קבוצה, למעט תלמיד אחד ללא קבוצה ותלמיד אחד לא פעיל.
   s.students.forEach((st, i) => {
-    if (i === 29) return; // ללא קבוצה
+    if (i === 29) return;
     s = assignStudent(s, st.id, s.groups[Math.floor(i / 3) % s.groups.length].id, '2026-09-01');
   });
   s = setStudentActive(s, s.students[27].id, false);
 
-  // תבנית משימות ומשימות מהתבנית
   const ids = {};
   for (const it of TEMPLATE) {
-    s = T.addTemplateItem(s, { title: it.title, kind: it.kind, startOffset: it.startOffset, duration: it.duration, weight: it.weight, dependsOn: it.dep ? [ids[it.dep]] : [], links: it.links || [], requiresSubmission: !!it.sub });
+    s = T.addTemplateItem(s, { title: it.title, kind: it.kind, startOffset: it.startOffset, duration: it.duration, weight: it.weight, dependsOn: it.dep ? [ids[it.dep]] : [], links: [], requiresSubmission: !!it.sub });
     ids[it.key] = s.taskTemplate[s.taskTemplate.length - 1].id;
   }
   s = T.applyTemplate(s, { mode: 'replace' });
@@ -56,87 +50,137 @@ export function buildDemoState() {
   s = T.addVacation(s, { title: 'חנוכה (דמה)', start: '2026-12-04', end: '2026-12-11' });
   s = T.addVacation(s, { title: 'חופשת פסח (דמה)', start: '2027-04-14', end: '2027-04-30' });
 
-  // ארכה נקודתית לקבוצה אחת, והתקדמות לדוגמה
-  const byTitle = (t) => s.tasks.find((x) => x.title === t);
-  const proposal = byTitle('הצעת מחקר');
-  s = T.setException(s, { taskId: proposal.id, unitType: 'group', unitId: s.groups[2].id, start: proposal.start, due: T.D.add(proposal.due, 7) });
-  const teacher = { role: 'teacher', userId: 'teacher' };
-  s.groups.slice(0, 6).forEach((g, i) => {
-    s = T.setProgress(s, teacher, proposal.id, 'group', g.id, i === 0 ? 100 : 60 + i * 5);
-  });
-  const topic = byTitle('בחירת נושא וקבוצה');
-  s.groups.forEach((g, i) => {
-    s = T.setProgress(s, teacher, topic.id, 'group', g.id, 100);
-    if (i < 8) s = T.reviewCompletion(s, teacher, topic.id, 'group', g.id, 'approve');
-  });
-  const stu = { role: 'student', userId: s.students[0].id };
-  s = T.claimCompletion(s, stu, proposal.id, 'group', s.groups[0].id, true);
+  const task = Object.fromEntries(TEMPLATE.map((it) => [it.key, s.tasks.find((t) => t.title === it.title)]));
 
-  // הגשות לדוגמה להצעת מחקר: בזמן, באיחור עם כשל המרה, ועם ארכה ושתי גרסאות. בקבוצות, מי שהעלה בפועל נשמר.
-  const member = (g, i) => ({ role: 'student', userId: membersOf(s, g.id)[i].id });
-  const sub = (g, i, fileName, size, at) => S.submitFile(s, member(g, i), { taskId: proposal.id, unitType: 'group', unitId: g.id, fileName, size, now: at });
-  const conv = (g, version, ok) => { const x = S.versionsOf(s, proposal.id, 'group', g.id)[version - 1]; return S.completeConversion(s, x.id, { ok, now: x.uploadedAt }); };
+  // מחוון לכל משימה מנוקדת. מחוון פרק ד׳ מתפצל: החלק האישי והחלק הקבוצתי.
+  s.rubricLibrary = buildDefaultLibrary();
+  for (const it of TEMPLATE.filter((x) => x.rubric)) {
+    s = K.assignRubric(s, teacher, task[it.key].id, `rbk_${it.rubric}`);
+    if (it.part !== undefined) {
+      const tr = K.taskRubricOf(s, task[it.key].id);
+      s = K.updateTaskRubric(s, teacher, task[it.key].id, { name: it.title, criteria: [tr.criteria[it.part]] });
+    }
+  }
+  return fillWork(s, task);
+}
+
+// הגשות, בדיקות, משוב וציונים לדוגמה
+function fillWork(state, task) {
+  let s = state;
   const [g0, g1, g2] = s.groups;
-  const demo = (g, version, doc) => { const x = S.versionsOf(s, proposal.id, 'group', g.id)[version - 1]; s.submissions.find((y) => y.id === x.id).demoFile = doc; };
-  s = sub(g0, 1, 'הצעת מחקר לב וכלי דם.docx', 412000, '2026-10-15T10:00:00'); s = conv(g0, 1, true); demo(g0, 1, 'doc1-v1');
-  s = sub(g1, 2, 'הצעה - מערכת העצבים.docx', 380000, '2026-10-23T09:30:00'); s = conv(g1, 1, false); demo(g1, 1, 'doc2-table');
-  s = sub(g2, 0, 'הצעה נשימה גרסה ראשונה.docx', 350000, '2026-10-24T18:00:00'); s = conv(g2, 1, true); demo(g2, 1, 'doc3-long');
-  // קבוצה 3: הגרסה הראשונה הוחזרה לתיקון עם משוב כתוב, והקבוצה הגישה גרסה מתוקנת ("התיקון הוגש", בלי בקשה לבדיקה נוספת)
-  const tch0 = { role: 'teacher', userId: 'teacher' };
-  const sg2 = S.latestOf(s, proposal.id, 'group', g2.id);
-  s = R.addComment(s, tch0, { submissionId: sg2.id, scope: 'general', categoryId: 'cat_structure', text: 'חסרה חלוקה ברורה לסעיפים. נא להוסיף כותרות לפי המבנה שנלמד.' });
-  s = X.returnForCorrection(s, tch0, sg2.id, { text: 'נא לתקן את מבנה ההצעה ולהוסיף מקורות לכל טענה מדעית, ואז להגיש גרסה מתוקנת.', dueDate: '2026-11-08', now: '2026-10-25T10:00:00' });
-  s = sub(g2, 2, 'הצעה נשימה גרסה מתוקנת.pdf', 365000, '2026-10-26T20:15:00'); s = conv(g2, 2, true); demo(g2, 2, 'doc1-v2');
+  const dor = s.students[26];
+  const active = (g) => membersOf(s, g.id).filter((m) => m.active !== false);
 
-  // קבוצה 5 ("מערכת העיכול"): הוחזרה לתיקון וממתינה לגרסה מתוקנת
-  const g4 = s.groups[4];
-  s = sub(g4, 0, 'סקירה מערכת העיכול.docx', 300000, '2026-10-18T09:00:00'); s = conv(g4, 1, true);
-  const sg4 = S.latestOf(s, proposal.id, 'group', g4.id);
-  s.submissions.find((y) => y.id === sg4.id).demoFile = 'doc2-table';
-  s = R.addComment(s, tch0, { submissionId: sg4.id, scope: 'general', categoryId: 'cat_science', text: 'הטבלה אינה מבוארת ואין מקורות. יש להשלים לפני ההמשך.' });
-  s = X.returnForCorrection(s, tch0, sg4.id, { text: 'נא להוסיף הסבר לטבלה ולצטט את המקורות, ולהגיש גרסה מתוקנת.', dueDate: '2026-11-12', now: '2026-10-27T11:00:00' });
+  const submit = (t, unitType, unitId, userId, fileName, at, doc) => {
+    s = S.submitFile(s, { role: 'student', userId }, { taskId: t.id, unitType, unitId, fileName, size: 240000, now: at });
+    const x = S.latestOf(s, t.id, unitType, unitId);
+    s = S.completeConversion(s, x.id, { ok: true, now: at });
+    s.submissions.find((y) => y.id === x.id).demoFile = doc;
+    return x.id;
+  };
+  const groupSubmit = (t, g, at, doc = 'demo-generic') => submit(t, 'group', g.id, active(g)[0].id, `${t.title.split(':')[0]} - ${g.name}.docx`, at, doc);
+  const approve = (t, unitType, unitId, at) => {
+    s = T.reviewCompletion(s, teacher, t.id, unitType, unitId, 'approve');
+    const x = S.latestOf(s, t.id, unitType, unitId);
+    if (x) s = F.setChecked(s, teacher, x.id, true, { now: at });
+  };
+  const comment = (submissionId, categoryId, text, key = null, studentId = null) => {
+    s = R.addComment(s, teacher, { submissionId, categoryId, text, studentId, ...(key ? { scope: 'local', anchor: ANCHORS[key] } : { scope: 'general' }) });
+    return s.comments.at(-1).id;
+  };
+  // ניקוד לפי המחוון: ערך לכל קריטריון, לפי הסדר. null = עוד לא נוקד
+  const score = (submissionId, points) => {
+    s = K.startScoring(s, teacher, submissionId);
+    const criteria = K.sheetOf(s, submissionId).snapshot.criteria;
+    points.forEach((v, i) => { if (v !== null) s = K.setPoints(s, teacher, submissionId, criteria[i].id, v); });
+  };
+  const publishGrade = (t, studentIds, at) => { s = P.publishTaskGrades(s, teacher, t.id, studentIds, { now: at }); };
 
-  // משוב לדוגמה לקבוצה הראשונה: הערות שפורסמו (כלליות, מקומית ואישית), טיוטה שטרם פורסמה, שאלת הבהרה פתוחה ותגובה.
-  const tch = { role: 'teacher', userId: 'teacher' };
-  const sg0 = S.latestOf(s, proposal.id, 'group', g0.id);
-  const [m0, m1, m2] = [0, 1, 2].map((i) => membersOf(s, g0.id)[i]);
-  const quote = 'סוכרת מסוג 1 היא מחלה אוטואימונית';
-  const add = (d) => { s = R.addComment(s, tch, { submissionId: sg0.id, ...d }); return s.comments.at(-1); };
-  add({ scope: 'general', categoryId: 'cat_advice', text: 'הצעה מסודרת ובהירה. כדאי להוסיף מקורות עדכניים לפני הסקירה.' });
-  const local = add({ scope: 'local', anchor: { page: 1, start: 59, end: 59 + quote.length, quote, prefix: '', suffix: '' }, categoryId: 'cat_science', text: 'חסר מקור לטענה הזו. אפשר לצטט מאמר סקירה.' });
-  add({ scope: 'general', categoryId: 'cat_structure', studentId: m0.id, text: 'נועה, נא להרחיב את סעיף הרקע בחלק שאת כותבת.' });
-  s = F.publishFeedback(s, tch, sg0.id, { now: '2026-10-27T09:00:00' });
-  s = F.setChecked(s, tch, sg0.id, true, { note: 'לבדוק שוב את סעיף השיטות בגרסה הבאה', now: '2026-10-27T08:50:00' });
-  add({ scope: 'general', categoryId: 'cat_wording', text: 'לבדוק ניסוח בסעיף המטרות. (הערה שנוספה אחרי השליחה הראשונה ועדיין לא נשלחה לתלמידים.)' });
-  s = F.addThread(s, { role: 'student', userId: m1.id }, local.id, { kind: 'question', text: 'איזה סוג מקורות מתאים כאן? מאמר סקירה או מחקר מקורי?', now: '2026-10-27T18:30:00' });
-  s = F.addThread(s, { role: 'student', userId: m2.id }, local.id, { kind: 'reply', text: 'אני אחפש מאמר סקירה ואעלה לקבוצה.', now: '2026-10-27T19:10:00' });
-  s = F.setFixed(s, { role: 'student', userId: m2.id }, local.id, false, { now: '2026-10-27T19:11:00' });
+  // אישור נושאים: כל הקבוצות הגישו ואושרו. ראיון היכרות: רוב התלמידים השלימו.
+  s.groups.forEach((g, i) => { groupSubmit(task.approval, g, `2026-10-${18 + i}T16:00:00`); approve(task.approval, 'group', g.id, '2026-10-29T10:00:00'); });
+  s.groups.slice(0, 8).forEach((g) => active(g).forEach((m) => {
+    s = T.setProgress(s, teacher, task.interview1.id, 'student', m.id, 100);
+    s = T.reviewCompletion(s, teacher, task.interview1.id, 'student', m.id, 'approve');
+  }));
+
+  // הקדמה: רוב הקבוצות הגישו, אחת באיחור ואחת עוד לא
+  s.groups.slice(0, 9).forEach((g, i) => groupSubmit(task.intro, g, i === 8 ? '2026-11-15T21:00:00' : `2026-11-0${1 + i}T17:00:00`, i === 1 ? 'demo-intro' : 'demo-generic'));
+  [0, 3, 5].forEach((i) => {
+    const g = s.groups[i];
+    score(S.latestOf(s, task.intro.id, 'group', g.id).id, [i === 5 ? 2 : 3]);
+    s = G.setGradeFromSheet(s, teacher, S.latestOf(s, task.intro.id, 'group', g.id).id, { now: '2026-11-18T12:00:00' });
+    approve(task.intro, 'group', g.id, '2026-11-18T12:00:00');
+    publishGrade(task.intro, active(g).map((m) => m.id), '2026-11-19T08:00:00');
+  });
+  // דוגמה: נבדקה וסומנה "סיימתי לבדוק", והמשוב עוד לא נשלח
+  const introB = S.latestOf(s, task.intro.id, 'group', g1.id).id;
+  comment(introB, 'cat_advice', 'נימוק אישי ברור לבחירת הנושא. כדאי להוסיף נתון אפידמיולוגי עדכני ואת מקורו.', 'why');
+  comment(introB, 'cat_structure', 'חסרה סקירה קצרה של פרקי העבודה.');
+  score(introB, [2]);
+  s = F.setChecked(s, teacher, introB, true, { note: 'לשלוח יחד עם שאר המשובים השבוע', now: '2026-11-18T13:00:00' });
+
+  // פרק א׳: קבוצה אחת עברה את כל התהליך, אחת הוחזרה לתיקון, ואחרות ממתינות לבדיקה
+  const chA = groupSubmit(task.chapterA, g0, '2026-12-01T18:30:00', 'demo-chapterA');
+  const q = comment(chA, 'cat_science', 'הסבר מדויק. הוסיפו גם את תפקיד הכבד בשמירה על רמת הגלוקוז בצום.', 'insulin');
+  comment(chA, 'cat_science', 'כמה הייתה הירידה ב-HbA1c, וכמה משתתפים היו? בלי מספרים אי אפשר להעריך את הממצא.', 'article');
+  comment(chA, 'cat_advice', 'פרק ברור ומסודר. הקפידו על הפניה למקור בסוף כל פסקה.');
+  s = F.publishFeedback(s, teacher, chA, { now: '2026-12-03T09:00:00' });
+  s = F.addThread(s, { role: 'student', userId: active(g0)[0].id }, q, { kind: 'question', text: 'להוסיף גם את הגלוקגון לתשובה?', now: '2026-12-03T19:00:00' });
+  score(chA, [5, 7, 2, 1.5, 2]);
+  s = G.setGradeFromSheet(s, teacher, chA, { now: '2026-12-03T10:00:00' });
+  approve(task.chapterA, 'group', g0.id, '2026-12-03T10:00:00');
+  publishGrade(task.chapterA, active(g0).map((m) => m.id), '2026-12-03T12:00:00');
+
+  [1, 3, 4, 5].forEach((i) => groupSubmit(task.chapterA, s.groups[i], `2026-12-0${i}T15:00:00`));
+  const chAc = groupSubmit(task.chapterA, g2, '2026-12-02T20:00:00');
+  comment(chAc, 'cat_structure', 'הפרק מועתק ברצף ממקור אחד. נדרש סיכום משלב בניסוח שלכם.');
+  s = X.returnForCorrection(s, teacher, chAc, { text: 'לנסח מחדש את הרקע המדעי מכמה מקורות, ולהוסיף הפניות.', dueDate: '2026-12-24', now: '2026-12-08T11:00:00' });
+
+  // פרק ב׳ של דור פרידמן: גרסה 1 הוחזרה לתיקון עם משוב, וגרסה 2 בבדיקה (הערות טיוטה וניקוד חלקי)
+  const v1 = submit(task.chapterB, 'student', dor.id, dor.id, 'פרק ב - סיפור המטופל.docx', '2026-11-25T19:00:00', 'demo-chapterB-v1');
+  score(v1, [0, 1, 3, 3, 10, 2, null]);
+  s = K.setRisk(s, teacher, v1, 'identifying', true);
+  comment(v1, 'cat_science', 'יש להסיר את שם המטופל. בעבודה מציינים רק את האות הראשונה של שמו.', 'fullName');
+  const dopamine = comment(v1, 'cat_science', 'דופמין אינו חוצה את מחסום הדם-מוח. איזו תרופה המטופל מקבל, ומה קורה לה במוח?', 'dopamine');
+  comment(v1, 'cat_wording', 'במינוח הרפואי: "נוגדי קרישת דם", ולא "מדללי דם".', 'thinners1');
+  comment(v1, 'cat_structure', 'עץ המשפחה צריך להיות תרשים של שלושה דורות, ולא רשימה.');
+  s = X.returnForCorrection(s, teacher, v1, { text: 'להסיר את שם המטופל, לתקן את ההסבר על הטיפול התרופתי ואת המינוח, ולהגיש גרסה מתוקנת.', dueDate: '2026-12-13', now: '2026-11-30T10:00:00' });
+  const ask = F.addThread(s, { role: 'student', userId: dor.id }, dopamine, { kind: 'question', text: 'התרופה היא Levodopa. להסביר גם מה תפקיד ה-Carbidopa?', now: '2026-11-30T18:00:00' });
+  s = F.addThread(ask, teacher, dopamine, { kind: 'answer', answersId: ask.threads.at(-1).id, text: 'כן, בשתי שורות: למה נותנים אותן יחד.', now: '2026-12-01T08:00:00' });
+  s = F.setFixed(s, { role: 'student', userId: dor.id }, dopamine, true, { now: '2026-12-10T17:00:00' });
+
+  const v2 = submit(task.chapterB, 'student', dor.id, dor.id, 'פרק ב - גרסה מתוקנת.docx', '2026-12-10T20:00:00', 'demo-chapterB-v2');
+  comment(v2, 'cat_advice', 'השם הוסר וההסבר על Levodopa ו-Carbidopa מדויק. תיקון טוב.');
+  comment(v2, 'cat_science', 'תיאור תסמין טוב (רעד במנוחה). חסרים תסמינים נוספים: נוקשות ואיטיות בתנועה.', 'diagnosis');
+  comment(v2, 'cat_science', 'B12 נמוך: מה המשמעות אצל המטופל הזה? קשרו לממצאים.', 'b12');
+  comment(v2, 'cat_wording', 'עדיין כתוב "מדללי דם". המינוח הנדרש: "נוגדי קרישת דם".', 'thinners2');
+  comment(v2, 'cat_structure', 'עץ המשפחה עדיין כתוב כרשימה. יש לצייר תרשים.', 'family');
+  comment(v2, 'cat_advice', 'חסר ראיון המעקב. הוא ייבדק לאחר שלושה חודשים מהראיון הראשון.');
+  score(v2, [1, 1, 3, 4, 13, null, null]);
+  s = F.setChecked(s, teacher, v2, false, { note: 'להשלים ניקוד לעץ המשפחה ולשלוח משוב' });
   return s;
 }
 
 // מצב כולל לדמו: מחזור א׳ המלא, ומחזור ב׳ קטן ונפרד (עם תלמידה אחת שמופיעה בשני המחזורים, מקרה נדיר).
 // בנק המשימות משותף לשני המחזורים.
-// מספר גרסת נתוני הדמו. כשהוא עולה, דפדפן עם נתוני דמה ישנים נטען מחדש אוטומטית (נתוני דמה בלבד).
-export const DEMO_SEED = 8;
-
 export function buildDemoRoot() {
   let root = C.migrate(buildDemoState());
-  root.cycles[0].data.adminEvents = defaultAdminEvents(root.cycles[0]); // מחזור א׳ נוצר ממצב ישן: מוסיפים לו את התזכורות המנהלתיות להדגמה
+  root.cycles[0].data.adminEvents = defaultAdminEvents(root.cycles[0]);
   const aId = root.activeCycleId;
   root = C.addCycle(root, { name: 'מחזור דמה תשפ"ח', start: '2027-09-01', end: '2028-06-30', defenseDate: '2028-06-15' });
   const bId = root.activeCycleId;
   root = C.applyToCycle(root, bId, (s) => {
-    s = addGroup(s, { name: 'רפואת ספורט', color: GROUP_COLORS[0], symbol: GROUP_SYMBOLS[0] });
-    s = addGroup(s, { name: 'תזונה', color: GROUP_COLORS[1], symbol: GROUP_SYMBOLS[1] });
+    s = addGroup(s, { name: 'סוכרת מסוג 1', color: GROUP_COLORS[0], symbol: GROUP_SYMBOLS[0] });
+    s = addGroup(s, { name: 'אפילפסיה', color: GROUP_COLORS[1], symbol: GROUP_SYMBOLS[1] });
     const names = ['גל אשכנזי', 'מור חביב', 'ערן סעדה', 'ליה בן דוד', 'תום רגב'];
     names.forEach((n, i) => { s = addStudent(s, { name: n, email: `cycleb${i + 1}@example.invalid` }); });
-    s = addStudent(s, { name: 'שירה פרידמן', email: 'student05@example.invalid' }); // אותה תלמידה כמו במחזור א׳
+    s = addStudent(s, { name: 'שירה פרידמן', email: 'student05@example.invalid' });
     s.students.forEach((st, i) => { s = assignStudent(s, st.id, s.groups[i % 2].id, '2027-09-01'); });
-    s = T.applyTemplate(s, { mode: 'replace' });
-    // להדגמה: משימה אחת במחזור ב׳ מוצאת מהתוכנית (לא פעילה), ושמורה לשימוש עתידי
-    return T.setTaskActive(s, s.tasks.find((t) => t.title === 'רפלקציה אישית').id, false);
+    return T.applyTemplate(s, { mode: 'replace' });
   });
-  // פריט בבנק שלא נוסף לאף מחזור (מצב "לא נוספה למחזור")
-  root = C.applyToCycle(root, bId, (s) => T.addTemplateItem(s, { title: 'מצגת סיכום (דמה)', kind: 'group', startOffset: 270, duration: 7, weight: 0 }), { bankOnly: true });
+  // משימות בבנק שלא נוספו לאף מחזור: להדגמת ההוספה מהבנק למחזור
+  for (const [title, kind, startOffset, duration] of [['פוסטר מדעי', 'group', 260, 21], ['סימולציה של הבחינה בעל פה', 'personal', 275, 10], ['מצגת סיכום לבית הספר', 'group', 280, 7]]) {
+    root = C.applyToCycle(root, bId, (s) => T.addTemplateItem(s, { title, kind, startOffset, duration, weight: 0 }), { bankOnly: true });
+  }
   return { ...C.setActiveCycle(root, aId), demoSeed: DEMO_SEED };
 }

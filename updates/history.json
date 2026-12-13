@@ -31,5 +31,16 @@
   "pkg": "pkg-2.json",
   "sha256": "875b4a0dedd3abf541ee0c929c063461567f100e5427ed405eaae607ac919be4",
   "prevVersion": 2
+ },
+ {
+  "at": "2026-12-13T18:02:11.135Z",
+  "seq": 4,
+  "version": 3,
+  "percent": 100,
+  "urgent": false,
+  "hold": false,
+  "pkg": "pkg-3.json",
+  "sha256": "d5920967a7bfd323cadb500a513c8fe75411368ec95cbdef5099622af8754c0a",
+  "prevVersion": 2
  }
 ]
