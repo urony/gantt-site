@@ -44,10 +44,21 @@ export function setTrusted(storage, serverUrl, email) {
 
 // מביא הוכחה מהשרת ומאמת. מחזיר אחד מהמצבים:
 //  trusted (כבר אושר ואותו דוא"ל: כניסה ישירה) | confirm (חדש: להציג מסך אישור) | changed (הדוא"ל שונה מזה שאושר: אזהרה) | failed (אין הוכחה תקינה: לא נכנסים)
-export async function checkServerIdentity({ serverUrl, fetchImpl = (...a) => fetch(...a), storage = null, now, subtle }) {
+// השרת מגביל את בקשות הזהות (30 בדקה בשרתים שכבר הותקנו, 120 מהגרסה הבאה) לכל המשתמשים יחד (gas/shell.gs). כשכיתה שלמה פותחת את הקישור באותה דקה, חלק מהתלמידים
+// מקבלים rate_limited: מחכים ומנסים שוב (עד כדקה וחצי בסך הכול, עם פיזור אקראי) במקום להציג מיד "לא הצלחנו לאמת".
+export const BUSY_WAITS_MS = [5000, 10000, 15000, 20000, 25000];
+export async function checkServerIdentity({ serverUrl, fetchImpl = (...a) => fetch(...a), storage = null, now, subtle, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), busyWaitsMs = BUSY_WAITS_MS, jitter = Math.random, onWait = () => {} }) {
   try {
-    const r = await fetchImpl(serverUrl + '?action=identity');
-    const out = await r.json();
+    let out;
+    for (let i = 0; ; i++) {
+      const r = await fetchImpl(serverUrl + '?action=identity');
+      out = await r.json();
+      const busy = out && out.ok !== true && out.error && out.error.code === 'rate_limited';
+      if (!busy || i >= busyWaitsMs.length) break;
+      const w = Math.round(busyWaitsMs[i] * (0.7 + 0.6 * jitter()));
+      onWait({ attempt: i + 1, waitMs: w });
+      await sleep(w);
+    }
     if (!out || out.ok !== true || typeof out.token !== 'string') return { state: 'failed', reason: 'no_token' };
     const jr = await fetchImpl(JWKS_URL);
     const v = await verifyIdentityToken(out.token, { jwks: await jr.json(), now, subtle });

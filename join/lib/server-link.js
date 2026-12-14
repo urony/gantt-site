@@ -29,3 +29,11 @@ export function appLink(appUrl, deploymentId) {
   u.searchParams.set(SERVER_PARAM, deploymentId);
   return u.toString();
 }
+
+// הקישור לתלמידים מתוך הכתובת שבה המורה נמצא כרגע. אין מזהה תקין בכתובת (דמו, שרת בדיקה) = null.
+export function studentLink(href) {
+  try {
+    const id = new URL(href).searchParams.get(SERVER_PARAM);
+    return isDeploymentId(id) ? appLink(href, id) : null;
+  } catch (e) { return null; }
+}

@@ -250,7 +250,10 @@ async function identityGate() {
   if (identityOk || config.testLogin) return true;
   $app.innerHTML = '<div class="login"><div class="card"><h1>מערכת ליווי פרויקט גמר</h1><p class="muted" role="status">בודק את זהות המורה…</p></div></div>';
   const store = (() => { try { return window.localStorage; } catch (e) { return null; } })();
-  const r = await checkServerIdentity({ serverUrl, storage: store });
+  const r = await checkServerIdentity({ serverUrl, storage: store, onWait: () => {
+    const st = $app.querySelector('[role="status"]');
+    if (st) st.textContent = 'הרבה תלמידים נכנסים עכשיו. ממתינים רגע ומנסים שוב אוטומטית…';
+  } });
   if (r.state === 'trusted') { identityOk = true; return true; }
   const card = (inner) => { $app.innerHTML = `<div class="login"><div class="card"><h1>מערכת ליווי פרויקט גמר</h1>${inner}</div></div>`; };
   if (r.state === 'failed') {
