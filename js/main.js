@@ -1,5 +1,6 @@
 // ממשק המורה והתלמיד (דמו, נתוני דמה). כל הגישה לנתונים עוברת דרך api. בגרסה האמיתית api מדבר עם שרת Google.
 import { api, remoteMode, config, serverUrl } from './api.js';
+import { studentLink } from './server-link.js';
 import { checkServerIdentity, setTrusted } from './teacher-identity.js';
 import { uploadFile, downloadFile } from './file-client.js';
 import * as L from './logic.js';
@@ -935,7 +936,15 @@ function viewStudents() {
       <span class="muted">${filteredStudents().length} מתוך ${state.students.length}</span>
     </div>
     <div id="studentsTable">${studentsTable()}</div>`,
-  '<button class="btn primary" data-action="add-student">+ תלמיד חדש</button>');
+  (studentLink(location.href) ? '<button class="btn" data-action="copy-student-link">🔗 העתקת הקישור לתלמידים</button> ' : '')
+    + '<button class="btn primary" data-action="add-student">+ תלמיד חדש</button>');
+}
+
+async function copyStudentLink() {
+  const link = studentLink(location.href);
+  if (!link) return;
+  try { await navigator.clipboard.writeText(link); toast('הקישור הועתק. אפשר להדביק אותו בהודעה לתלמידים'); }
+  catch (e) { window.prompt('העתיקו את הקישור ושלחו לתלמידים:', link); }
 }
 
 // ---------- קבוצות ----------
@@ -3356,6 +3365,7 @@ document.addEventListener('click', async (ev) => {
     case 'rm-link': el.closest('.link-row').remove(); ui.dirty = true; break;
     case 'sort': ui.sort = { key: el.dataset.key, dir: ui.sort.key === el.dataset.key ? -ui.sort.dir : 1 }; render(); break;
     case 'add-student': studentDialog(null); break;
+    case 'copy-student-link': await copyStudentLink(); break;
     case 'edit-student': studentDialog(state.students.find((s) => s.id === id)); break;
     case 'history': historyDialog(id); break;
     case 'toggle-active': {
