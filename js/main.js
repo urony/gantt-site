@@ -280,6 +280,7 @@ async function renderRemoteLogin() {
       <div><span class="badge-demo">${config.testLogin ? 'שרת בדיקה, נתוני דמה בלבד' : 'נתוני בדיקה בלבד'}</span></div>
       <h1>מערכת ליווי פרויקט גמר</h1>
       <p class="muted">הכניסה היא עם חשבון Google. מורה נכנס עם חשבון הבעלים של המערכת, ותלמיד עם החשבון שהמורה רשם.</p>
+      <p class="muted">בזמן הכניסה Google מציגה הסבר כללי על "כניסה באמצעות Google" ומזכירה ששיתוף מידע מתבצע. זה נוסח קבוע של Google, והוא אינו אזהרה. האתר מקבל רק זיהוי בסיסי (שם וכתובת דוא"ל) כדי לבדוק מי נכנס, ושום דבר אחר מהחשבון.</p>
       <div id="gsiBtn" aria-live="polite"><span class="muted">טוען כניסה…</span></div>
       ${config.testLogin ? `<div class="form"><label>כניסת בדיקה (שרת מקומי בלבד)
         <input type="text" id="testCred" placeholder="test:student01@example.invalid" dir="ltr"></label>
