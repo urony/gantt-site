@@ -1,6 +1,7 @@
 // ממשק המורה והתלמיד (דמו, נתוני דמה). כל הגישה לנתונים עוברת דרך api. בגרסה האמיתית api מדבר עם שרת Google.
 import { api, remoteMode, config, serverUrl } from './api.js';
 import { studentLink } from './server-link.js';
+import { upgradeBank, needsBankUpgrade, cycleUsesOldPlan } from './plan-upgrade.js';
 import { checkServerIdentity, setTrusted } from './teacher-identity.js';
 import { uploadFile, downloadFile } from './file-client.js';
 import * as L from './logic.js';
@@ -467,6 +468,7 @@ function viewHome() {
   T.orderedTasks(state).forEach((t) => T.completionSummary(state, t).units.filter((u) => u.completion === 'claimed').forEach((u) => pending.push({ t, u })));
   const alerts = [];
   const unreadN = N.notifCounts(state).unread;
+  if (planNotice()) alerts.push(planNotice());
   if (unreadN) alerts.push(`<div class="alert" style="border-inline-start-color:var(--brand)"><b>🔔 ${unreadN} התראות חדשות.</b> <a href="#/notifications">למרכז ההתראות</a></div>`);
   // כל התראה במסך הבית מובילה ישר למקום שבו מטפלים בה (עד שלושה קיצורים, והשאר ברשימה)
   const allRows = S.trackerRows(state, { now: nowIso() });
@@ -690,7 +692,7 @@ function viewTasks() {
           <button class="btn small" data-action="task-down" data-id="${esc(t.id)}">↓ הזז למטה</button>
           <button class="btn small" data-action="deactivate" data-id="${esc(t.id)}" title="מוציא את המשימה מהתוכנית ושומר אותה ברשימת המשימות הלא פעילות">הפוך ללא פעילה</button></div></details></div></td></tr>`;
   }).join('');
-  return shell('משימות', `<p class="muted intro">כאן רואים ומנהלים את כל משימות המחזור: מועדים, משקלים, התקדמות, והשלמות שממתינות לאישורך. לחיצה על משימה פותחת את פרטיה. ${helpIcon('progress-vs-completion')}</p>${tabs}
+  return shell('משימות', `<p class="muted intro">כאן רואים ומנהלים את כל משימות המחזור: מועדים, משקלים, התקדמות, והשלמות שממתינות לאישורך. לחיצה על משימה פותחת את פרטיה. ${helpIcon('progress-vs-completion')}</p>${tabs}${planNotice()}
     <div class="alert" style="border-inline-start-color:${Math.abs(G.relevantWeightSum(state) - 100) < 1e-6 ? 'var(--ok)' : 'var(--warn)'}">סכום המשקלים של המשימות הנספרות בציון: <b>${Math.round(G.relevantWeightSum(state) * 100) / 100}%</b>${Math.abs(G.relevantWeightSum(state) - 100) < 1e-6 ? '' : ' (כדי לחשב ציון כולל הסכום צריך להיות 100%)'}${G.exclusionsOf(state).some((e) => e.studentId === null) ? ' · משימות שהוחרגו לכל המחזור אינן נספרות' : ''}</div>
     <div class="toolbar"><label class="chk"><input type="checkbox" id="pendFilter" ${pendingOnly ? 'checked' : ''}> הצג רק משימות עם בקשות הממתינות לאישור</label></div>
     ${list.length ? `<div class="table-wrap sub-wrap"><table class="compact"><thead><tr><th>#</th><th>משימה</th><th>התחלה</th><th>מועד</th><th>משקל</th><th>תלויה ב</th><th>התקדמות והשלמה</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="empty">${pendingOnly ? 'אין בקשות הממתינות לאישור.' : 'עדיין אין משימות פעילות. אפשר להחיל את תבנית המשימות, להוסיף מהבנק או להוסיף משימה.'}</div>`}`, addBtns);
@@ -3589,6 +3591,7 @@ document.addEventListener('click', async (ev) => {
     case 'tpl-up': await run(() => api.moveTemplateItem(id, 'up')); break;
     case 'tpl-down': await run(() => api.moveTemplateItem(id, 'down')); break;
     case 'apply-template': applyTemplateDialog(); break;
+    case 'plan-notice-ok': try { window.localStorage.setItem(PLAN_NOTICE_KEY, String(state.cycle && state.cycle.id)); } catch (e) { /* בלי אחסון מקומי */ } render(); break;
     case 'add-vac': vacationDialog(); break;
     case 'moe-pick': await moePick(); break;
     case 'moe-school': moeAskSchool(); break;
@@ -3763,6 +3766,26 @@ $dlg.addEventListener('close', () => {
 });
 window.addEventListener('hashchange', () => { ui.scrolled = false; render(); });
 
+// החלפת תוכנית הדוגמה הישנה בתוכנית הלימודים, פעם אחת בכניסת מורה
+let planUpgrade = null;
+function checkPlanUpgrade() {
+  if (planUpgrade || !session || session.role !== 'teacher' || !needsBankUpgrade(state)) return;
+  toast('תוכנית הלימודים עודכנה. מחליף את המשימות בבנק, זה יכול לקחת דקה...');
+  planUpgrade = (async () => {
+    try {
+      await upgradeBank(api);
+      state = await api.getState();
+      toast('בבנק המשימות נמצאת עכשיו תוכנית הלימודים.');
+      if (!$dlg.open) render();
+    } catch (e) { toast('עדכון תוכנית הלימודים לא הושלם. הוא יושלם בכניסה הבאה.', true); }
+  })();
+}
+const PLAN_NOTICE_KEY = 'gantt-plan-notice-seen';
+function planNotice() {
+  if (!cycleUsesOldPlan(state)) return '';
+  try { if (window.localStorage.getItem(PLAN_NOTICE_KEY) === String(state.cycle && state.cycle.id)) return ''; } catch (e) { /* בלי אחסון מקומי */ }
+  return `<div class="alert"><b>תוכנית הלימודים השתנתה.</b> המשימות במחזור הזה נבנו מהתוכנית הקודמת, והן לא שונו. כדי לעבור לתוכנית החדשה: "בנק משימות ותבניות", ואז "החל תוכנית עבודה מלאה על המחזור". <b>שימו לב:</b> בחירה ב"החלפה" מוחקת את המשימות הקיימות ואת נתוני ההתקדמות שלהן. <button class="btn small" data-action="plan-notice-ok">הבנתי</button></div>`;
+}
 function render() {
   if (!session) { if (remoteMode || state) renderLogin(); return; }
   if (!state) return;
@@ -3776,6 +3799,7 @@ function render() {
   const views = { home: viewHome, gantt: viewGantt, calendar: viewCalendar, tasks: viewTasks, template: viewTemplate, vacations: viewVacations, students: viewStudents, groups: viewGroups, cycle: viewCycle, submissions: viewSubmissions, review: viewReview, rubrics: viewRubrics, grades: viewGrades, notifications: viewNotifications, notes: viewNotes, backup: viewBackup };
   $app.innerHTML = (views[route()] || viewHome)();
   afterRender();
+  checkPlanUpgrade();
 }
 
 if (remoteMode && api.getPerfLog) window.__perf = () => { console.table(api.getPerfLog()); return api.getPerfLog(); }; // יומן זמני בקשות (לבדיקות ביצועים)
