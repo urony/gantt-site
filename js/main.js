@@ -3766,18 +3766,28 @@ $dlg.addEventListener('close', () => {
 });
 window.addEventListener('hashchange', () => { ui.scrolled = false; render(); });
 
-// החלפת תוכנית הדוגמה הישנה בתוכנית הלימודים, פעם אחת בכניסת מורה
+// החלפת תוכנית הדוגמה הישנה בתוכנית הלימודים, פעם אחת בכניסת מורה. חיווי קבוע בראש המסך (לא הודעה שנעלמת), כולל הסיבה אם נכשל.
 let planUpgrade = null;
+function planBar(html) {
+  let el = document.getElementById('planUpgradeBar');
+  if (!html) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'planUpgradeBar'; el.setAttribute('role', 'status'); el.className = 'alert'; el.style.cssText = 'position:fixed;top:8px;inset-inline:16px;z-index:50;max-width:720px;margin-inline:auto;box-shadow:0 2px 12px rgba(0,0,0,.2)'; document.body.appendChild(el); }
+  el.innerHTML = html;
+}
 function checkPlanUpgrade() {
   if (planUpgrade || !session || session.role !== 'teacher' || !needsBankUpgrade(state)) return;
-  toast('תוכנית הלימודים עודכנה. מחליף את המשימות בבנק, זה יכול לקחת דקה...');
+  const bar = (p) => planBar(`<b>מעדכן את בנק המשימות לתוכנית הלימודים</b>${p && p.total ? ` (${p.done} מתוך ${p.total})` : ''}. אפשר להמשיך לעבוד, אבל לא לסגור את הדף עד הסיום.`);
+  bar();
   planUpgrade = (async () => {
     try {
-      await upgradeBank(api);
+      await upgradeBank(api, bar);
       state = await api.getState();
-      toast('בבנק המשימות נמצאת עכשיו תוכנית הלימודים.');
+      planBar('<b>בבנק המשימות נמצאת עכשיו תוכנית הלימודים.</b>');
+      setTimeout(() => planBar(''), 6000);
       if (!$dlg.open) render();
-    } catch (e) { toast('עדכון תוכנית הלימודים לא הושלם. הוא יושלם בכניסה הבאה.', true); }
+    } catch (e) {
+      planBar(`<b>עדכון תוכנית הלימודים לא הושלם.</b> ${esc((e && e.message) || 'שגיאה לא ידועה')}${e && e.code ? ` (קוד: ${esc(e.code)})` : ''}. אפשר לרענן את הדף כדי לנסות שוב.`);
+    }
   })();
 }
 const PLAN_NOTICE_KEY = 'gantt-plan-notice-seen';

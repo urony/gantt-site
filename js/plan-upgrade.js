@@ -19,19 +19,26 @@ export function needsBankUpgrade(state) {
 export const cycleUsesOldPlan = (state) => ((state && state.tasks) || []).filter(isOld).length >= MIN_MATCHES;
 
 // קודם מוסיפים את החדשות ורק אחר כך מוחקים את הישנות, כדי שקטיעה באמצע לא תשאיר בנק ריק.
-export async function upgradeBank(api) {
+// כל פעולת בנק מחזירה את המצב המעודכן, ולכן אין צורך בבקשה נוספת ביניהן (מול שרת Google כל בקשה היא שניות).
+// onProgress({ done, total }) מעדכן את הממשק.
+const stateOf = (r) => (r && Array.isArray(r.taskTemplate) ? r : null);
+export async function upgradeBank(api, onProgress = () => {}) {
   let state = await api.getState();
   if (!needsBankUpgrade(state)) return false;
+  const missing = TEMPLATE.filter((it) => !state.taskTemplate.some((t) => t.title === it.title)).length;
+  const total = missing + state.taskTemplate.filter(isOld).length;
+  let done = 0; onProgress({ done, total });
   const ids = {};
   for (const it of TEMPLATE) {
     let item = state.taskTemplate.find((t) => t.title === it.title);
     if (!item) {
-      await api.addTemplateItem({ title: it.title, kind: it.kind, startOffset: it.startOffset, duration: it.duration, weight: it.weight, dependsOn: it.dep && ids[it.dep] ? [ids[it.dep]] : [], links: [], requiresSubmission: !!it.sub });
-      state = await api.getState();
+      const r = await api.addTemplateItem({ title: it.title, kind: it.kind, startOffset: it.startOffset, duration: it.duration, weight: it.weight, dependsOn: it.dep && ids[it.dep] ? [ids[it.dep]] : [], links: [], requiresSubmission: !!it.sub });
+      state = stateOf(r) || await api.getState();
       item = state.taskTemplate.find((t) => t.title === it.title);
+      onProgress({ done: ++done, total });
     }
     ids[it.key] = item.id;
   }
-  for (const old of state.taskTemplate.filter(isOld)) await api.deleteTemplateItem(old.id);
+  for (const old of state.taskTemplate.filter(isOld)) { await api.deleteTemplateItem(old.id); onProgress({ done: ++done, total }); }
   return true;
 }
